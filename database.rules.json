@@ -1,0 +1,117 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "families": {
+      "$parent": {
+        ".read": "auth != null && auth.uid === $parent && auth.token.firebase.sign_in_provider === 'password'",
+        ".write": "auth != null && auth.uid === $parent && auth.token.firebase.sign_in_provider === 'password'",
+        "devices": {
+          "$device": {
+            ".read": "auth != null && data.child('childUid').val() === auth.uid",
+            ".validate": "newData.hasChildren(['name','grant']) && newData.child('name').isString()",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "childUid": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && !data.exists() && root.child('families').child($parent).child('devices').child($device).child('name').exists() && newData.val() === auth.uid",
+              ".validate": "newData.isString()"
+            },
+            "grant": {
+              ".validate": "newData.hasChildren(['createdAt','minutes','delayMinutes','token'])",
+              "createdAt": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+              },
+              "minutes": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"
+              },
+              "delayMinutes": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"
+              },
+              "token": {
+                ".validate": "newData.isString()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "request": {
+              ".write": "auth != null && data.parent().child('childUid').val() === auth.uid && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['id','minutes','at'])",
+              "id": {
+                ".validate": "newData.isString()"
+              },
+              "minutes": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 120"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "status": {
+              ".write": "auth != null && data.parent().child('childUid').val() === auth.uid && newData.exists()",
+              ".validate": "newData.hasChildren(['state','remainingSeconds','lastSeen','overlay','grantToken'])",
+              "state": {
+                ".validate": "newData.val() === 'allowed' || newData.val() === 'locked' || newData.val() === 'expired' || newData.val() === 'waiting'"
+              },
+              "remainingSeconds": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+              },
+              "lastSeen": {
+                ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+              },
+              "overlay": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              },
+              "grantToken": {
+                ".validate": "newData.isString()"
+              },
+              "admin": {
+                ".validate": "newData.isBoolean()"
+              },
+              "notifications": {
+                ".validate": "newData.isBoolean()"
+              },
+              "lockedByAdmin": {
+                ".validate": "newData.isBoolean()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            },
+            "release": {
+              ".validate": "newData.isBoolean()"
+            },
+            "releaseAck": {
+              ".write": "auth != null && data.parent().child('childUid').val() === auth.uid && data.parent().child('release').val() === true && !data.exists() && newData.exists()",
+              ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+            }
+          }
+        },
+        "pushTokens": {
+          "$id": {
+            ".validate": "newData.hasChildren(['token','updatedAt'])",
+            "token": {
+              ".validate": "newData.isString() && newData.val().length <= 4096"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 10000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "pushState": {
+          ".validate": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+FAMILY CONTROL 0.2 — KẾT QUẢ KIỂM TRA
+PASS: 13 ca GrantClock (phiên ngay, phiên theo lịch, hết hạn, khóa, phiên cũ, dữ liệu sai).
+PASS: 15 ca Heartbeat/LockDecision (ngưỡng 120 giây, kết nối lại, phát hiện lần mất kết nối mới, khóa đúng chuyển trạng thái, không khóa vòng lặp, không khóa khi chưa có grant hoặc trong khoảng khẩn cấp).
+PASS: parse cú pháp 12 tệp Java bằng Java Compiler API.
+PASS: parse XML Android Manifest và 5 tài nguyên XML; parse JSON (rules, firebase, package); parse YAML CI; node --check JavaScript server và cấu hình.
+CHƯA: biên dịch Android, manifest merger với thư viện FCM, ký APK và xác minh APK thực (không có SDK/Gradle trong môi trường).
+CHƯA: chạy GitHub Actions, Firebase Emulator/Rules thực, Cloud Functions/FCM thực, kiểm thử Android emulator, điện thoại và TV.
+Tùy chọn FCM cần cấu hình/deploy dự án của người dùng (có thể phát sinh phí); không có tài khoản hay thông tin bí mật được thêm.
