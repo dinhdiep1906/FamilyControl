@@ -1,0 +1,77 @@
+name: Build Family Control APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Configure Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Android SDK 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ]; then
+            echo "Android SDK not found on this runner" >&2
+            exit 1
+          fi
+          if [ ! -f "$sdk/platforms/android-35/android.jar" ] || [ ! -x "$sdk/build-tools/35.0.0/apksigner" ]; then
+            manager="$(command -v sdkmanager || true)"
+            if [ -z "$manager" ]; then manager="$sdk/cmdline-tools/latest/bin/sdkmanager"; fi
+            "$manager" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          fi
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+
+      - name: Download and verify Gradle 8.11.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/family-gradle"
+          cd "$RUNNER_TEMP/family-gradle"
+          curl --fail --location --retry 3 --output gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          printf '%s  %s\n' f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6 gradle.zip | sha256sum --check -
+          unzip -q gradle.zip
+          echo "$RUNNER_TEMP/family-gradle/gradle-8.11.1/bin" >> "$GITHUB_PATH"
+
+      - name: Test session timer
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/test"
+          javac -d "$RUNNER_TEMP/test" app/src/main/java/vn/familycontrol/app/GrantClock.java tests/GrantClockTest.java
+          java -cp "$RUNNER_TEMP/test" vn.familycontrol.app.GrantClockTest
+          javac -d "$RUNNER_TEMP/test" app/src/main/java/vn/familycontrol/app/Heartbeat.java app/src/main/java/vn/familycontrol/app/LockDecision.java tests/ProtectionTest.java
+          java -cp "$RUNNER_TEMP/test" vn.familycontrol.app.ProtectionTest
+
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK signature and prepare download
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          cp app/build/outputs/apk/debug/app-debug.apk output/FamilyControl-v0.2-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs output/FamilyControl-v0.2-debug.apk
+          ( cd output && sha256sum FamilyControl-v0.2-debug.apk > SHA256SUMS.txt )
+
+      - name: Save APK as downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FamilyControl-v0.2-APK
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
