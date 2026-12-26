@@ -1,0 +1,5 @@
+<resources>
+    <!-- Điền trước khi build hoặc nhập vào giao diện trên từng thiết bị. API key Firebase không phải khóa quản trị. -->
+    <string name="firebase_api_key" translatable="false"></string>
+    <string name="firebase_database_url" translatable="false"></string>
+</resources>
